@@ -1,0 +1,255 @@
+{% extends 'base.jinja' %}
+
+{% block title %}
+{{ article.title }}
+{% endblock %}
+
+{% block content %}
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f9f9f9;
+    }
+    .container {
+        max-width: 800px;
+        margin: 20px auto;
+        padding: 20px;
+        background-color: white;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+    }
+    .container h1 {
+        margin-bottom: 20px;
+        font-size: 24px;
+        color: #333;
+    }
+    .container p {
+        text-align: left;
+        width: 100%;
+        padding: 10px;
+        box-sizing: border-box;
+        font-size: 16px;
+        color: #666;
+    }
+    .container small {
+        display: block;
+        margin-top: 10px;
+        font-size: 12px;
+        color: #999;
+    }
+    .container textarea {
+        width: 100%;
+        height: 60px;
+        padding: 10px;
+        box-sizing: border-box;
+        margin-top: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+    .button-container {
+        margin-top: 20px;
+        text-align: center;
+    }
+    .comment-section {
+        margin-top: 40px;
+        text-align: left;
+    }
+    .comment {
+        border-top: 1px solid #ccc;
+        padding: 10px 0;
+        margin-top: 10px;
+    }
+    .comment p {
+        font-weight: bold;  /* 加粗评论字体 */
+    }
+    .comment small {
+        display: block;
+        margin-top: 5px;
+        font-size: 12px;
+        color: #999;
+    }
+    .comment-input {
+        width: 100%;
+        height: 60px;
+        padding: 10px;
+        box-sizing: border-box;
+        margin-top: 10px;
+        resize: vertical;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+    nav {
+        border-bottom: 1px solid #ccc;
+        padding: 10px;
+    }
+    nav ol {
+        float: right;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    nav ol li {
+        display: inline-block;
+        margin-left: 10px;
+        font-size: 14px;
+        color: #666;
+    }
+    button, .back-to-forum {
+        margin: 5px;
+        padding: 5px 15px;
+        border: none;
+        border-radius: 12px; 
+        background-color: #d3d3d3; 
+        color: black;
+        font-size: 14px; 
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    button:hover, .back-to-forum:hover {
+        background-color: #b0b0b0;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+</style>
+
+<nav>
+    <ol>
+        <li>User: {{ user.role }}</li>
+    </ol>
+</nav>
+
+<div class="container">
+    <a href="{{ url_for('article_forum') }}" class="back-to-forum">Back to forum</a>    
+    <h1>{{ article.title }}</h1>
+    <p id="article-content">{{ article.content }}</p>
+    <small>by {{ 'Anonymous' if article.anonymous else article.username }}</small>
+    <small>Role: {{ role }}</small>
+    <br>
+    <div class="button-container">
+        {% if user.role in ['Academics', 'Administrative Staff', 'Admin User'] %}
+            <button id="edit-button" onclick="enableEditing()">Edit</button>
+            <button id="save-button" onclick="saveNewContent({{ article.ID }})" style="display:none;">Save</button>
+            <button id="delete-button" onclick="deleteArticle({{ article.ID }})">Delete</button>
+        {% endif %}
+    </div>
+    
+    <div class="comment-section">
+        <h2>Comments</h2>
+        {% if comments %}
+            {% for comment in comments %}
+                <div class="comment">
+                    <p>{{ comment.content }}</p>
+                    <small>by {{ comment.user_id }}</small>
+                    <small>Role: {{ comment.role }}</small>
+                    {% if user.role in ['Academics', 'Administrative Staff', 'Admin User'] %}
+                        <button onclick="deleteComment({{ comment.ID }})">Delete Comment</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No comments right now</p>
+        {% endif %}
+        <textarea id="new-comment" class="comment-input" placeholder="Write a comment..."></textarea>
+        <button onclick="submitComment({{ article.ID }})">Submit</button>
+        <p id="error-message" class="error-message" style="display: none;">Comment cannot be empty</p>
+
+    </div>
+</div>
+
+<script>
+function enableEditing() {
+    document.getElementById('article-content').contentEditable = true;
+    document.getElementById('edit-button').style.display = 'none';
+    document.getElementById('save-button').style.display = 'inline';
+}
+
+function saveNewContent(articleId) {
+    const content = document.getElementById('article-content').innerText;
+    fetch(`/save_article/${articleId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content }),
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Article updated successfully');
+            document.getElementById('article-content').contentEditable = false;
+            document.getElementById('edit-button').style.display = 'inline';
+            document.getElementById('save-button').style.display = 'none';
+        } else {
+            alert('You do not have permission to modify this article.');
+        }
+    });
+}
+
+function deleteArticle(articleId) {
+    fetch(`/delete_article/${articleId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Article deleted successfully');
+            window.location.href = '/article_forum';
+        } else {
+            alert('You do not have permission to delete this article.');
+        }
+    });
+}
+
+function submitComment(articleId) {
+    const content = document.getElementById('new-comment').value.trim();
+    const errorMessage = document.getElementById('error-message');
+
+    if (content === "") {
+        errorMessage.style.display = 'block';
+        return;
+    } else {
+        errorMessage.style.display = 'none';
+    }
+
+    fetch(`/submit_comment/${articleId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content }),
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert('Failed to add comment');
+        }
+    });
+}
+
+function deleteComment(commentId) {
+    fetch(`/delete_comment/${commentId}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Comment deleted successfully');
+            window.location.reload();
+        } else {
+            alert('Failed to delete comment');
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!-- 
+Index page, the "default" page when you visit "http://localhost/" 
+ without any URL parameters at the end
+ -->
+{% extends 'base.jinja' %}
+
+{% block content %}
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f9f9f9;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .container {
+        text-align: center;
+        background-color: #d3d3d3;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    .container h1 {
+        font-size: 24px;
+        color: #333;
+        margin-bottom: 20px;
+    }
+    .button {
+        display: inline-block;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 12px;
+        background-color: #333;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+        margin: 10px 0; /* 增加上下外边距 */
+    }
+    .button:hover {
+        background-color: #555;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+</style>
+
+<div class="container">
+    <h1>Hello! Welcome to the site!</h1>
+    <p><a href="{{ url_for('signup') }}" class="button">Sign Up</a></p>
+    <p><a href="{{ url_for('login') }}" class="button">Login</a></p>
+</div>
+{% endblock %}
+
+

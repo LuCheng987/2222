@@ -1,0 +1,114 @@
+
+
+{% extends 'base.jinja' %}
+
+
+
+{% block content %}
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f9f9f9;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 20px;
+    }
+
+    ul {
+        list-style-type: none;
+        padding: 0;
+    }
+
+    li {
+        background-color: white;
+        margin: 10px 0;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        transition: box-shadow 0.3s ease;
+    }
+
+    li:hover {
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    a {
+        text-decoration: none;
+        color: #1e90ff;
+        font-size: 18px;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    small {
+        display: block;
+        color: #666;
+    }
+
+    .buttons {
+        display: flex;
+        justify-content: center;
+        margin-top: 20px;
+    }
+
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 12px; 
+        background-color: #d3d3d3; 
+        color: black;
+        font-size: 14px; 
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    button:hover {
+        background-color: #b0b0b0;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+</style>
+
+
+
+
+<h1>Article Forum</h1>
+<ul>
+    {% for article in articles %}
+        <li>
+            <a href="{{ url_for('view_article', article_id=article.ID,username=username,role=role)}}">{{ article.title }}</a>
+            <small>by {{ 'Anonymous' if article.anonymous else article.username }}</small>
+            <small>Role: {{ article.user.role }}</small>
+        </li>
+    {% endfor %}
+</ul>
+
+<div class="buttons">
+    <button onclick="create_article()">Create Article</button>
+    <button onclick="home()">Back to home</button>
+</div>
+
+
+
+<script>
+async function create_article() {
+        let articleURL = "{{ url_for('create_article') }}";
+        console.log(articleURL);
+        window.open(`${articleURL}?username={{ username }}&role={{ role }}`, "_self");
+    }
+
+
+async function home(){
+        let homeURL = "{{ url_for('home') }}";
+        console.log(homeURL);
+        window.open(`${homeURL}?username={{ username }}&role={{ role }}`, "_self");
+        }
+</script>
+
+{% endblock %}

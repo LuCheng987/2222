@@ -1,0 +1,890 @@
+<!-- 
+    Here you'll find the main exhibit: the chat application code. Feel free to look around!
+-->
+{% extends 'base.jinja' %}
+
+
+{% block content %} 
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f9f9f9;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100vh;
+    }
+
+    nav {
+        width: 100%;
+        border-bottom: 1px solid black;
+        display: flex;
+        justify-content: flex-end;
+        padding: 10px;
+    }
+
+    nav ol {
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+    }
+
+    nav li {
+        margin-left: 20px;
+    }
+
+    .container {
+        display: flex;
+        justify-content: space-between;
+        width: 80%;
+        max-width: 1200px;
+        margin-top: 20px;
+    }
+
+    #message_box {
+        border: 1px solid black;
+        height: 400px;
+        width: 60%;
+        overflow-y: auto;
+        padding: 10px;
+        background-color: white;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .text {
+        margin-top: 2px;
+        margin-bottom: 2px;
+        font-weight: bold;
+    }
+
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 12px;
+        background-color: #333;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    button:hover {
+        background-color: #555;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    .accept-btn {
+        background-color: green;
+    }
+
+    .accept-btn:hover {
+        background-color: darkgreen;
+    }
+
+    .reject-btn {
+        background-color: red;
+    }
+
+    .reject-btn:hover {
+        background-color: darkred;
+    }
+
+    .wide-button {
+        margin: 0 30px;
+        padding: 10px 20px;
+        background-color: #333;
+        color: white;
+        font-size: 14px;
+        border-radius: 7px;
+    }
+
+    .wide-button:hover {
+        background-color: #555;
+    }
+
+    .sidebar {
+        width: 35%;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .friend-list, .friend-requests {
+        border: 1px solid black;
+        padding: 10px;
+        background-color: white;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+    }
+
+    .friend-list ul, .friend-requests ul {
+        list-style-type: none;
+        padding: 0;
+    }
+
+    .friend-list li, .friend-requests li {
+        padding: 5px 0;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .friend-list li:last-child, .friend-requests li:last-child {
+        border-bottom: none;
+    }
+
+    input[type="text"], input[type="password"] {
+        width: calc(100% - 20px);
+        padding: 10px;
+        margin: 10px 0;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-sizing: border-box;
+    }
+
+    input[type="text"]:focus, input[type="password"]:focus {
+        border-color: #333;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        outline: none;
+    }
+
+    main {
+        width: 100%;
+        max-width: 1200px;
+        margin: 20px auto;
+    }
+
+    #chat_box, #input_box {
+        margin-top: 20px;
+    }
+
+    #friend-requests {
+        margin-top: 20px;
+    }
+
+    h1 {
+        font-size: 24px;
+        color: #333;
+        margin-bottom: 20px;
+    }
+
+    ul {
+        padding: 0;
+        list-style-type: none;
+    }
+
+    ul li {
+        background-color: white;
+        margin: 5px 0;
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .additional-buttons {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+        gap: 40px;
+    }
+    .status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-left: 10px; 
+}
+
+.online {
+    background-color: green;
+}
+
+.offline {
+    background-color: red;
+}
+
+.mute-btn {
+        margin-left: 10px;
+        padding: 5px 10px;
+        background-color: red;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .mute-btn:hover {
+        background-color: darkred;
+    }
+</style>
+
+<!--Navbar, you'll see the username here-->
+<nav style="border-bottom: 1px solid black;">
+    <ol style="float: right">
+        <li style="display:inline-block">Username:  {{ username }} </li>
+        <li style="display:inline-block">Role:  {{ role }} </li>
+    </ol>
+</nav>
+
+<h1>Messaging App </h1>
+
+<main>
+   <div class="container">
+    <div id="message_box">
+    </div>
+    <div class="sidebar">
+    <div class="friend-list">
+        <h3>Friend List</h3>
+        <ul>
+    
+        </ul>
+    </div>
+
+    <div class="friend-requests">
+        <h3>Friend Request</h3>
+        <ul id="friend-request-list">
+            {% for request in friend_requests %}
+            <li>
+                {{ request.user_id }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+
+
+
+
+    </div>
+    </div>
+
+
+    <!-- These part ideally should be a form element, 
+    but I wrote this code a year ago and I don't want to break anything...-->
+    <section id="chat_box">
+        <p class="text">Chat: </p>
+       
+        <input id="room_id" type="text" placeholder="Enter room id">
+        <button onclick="join_room()">Chat in room</button>
+        <input id="friend-username" type="text" placeholder="Enter friend's username">
+        <button onclick="send_friend_request()">Add Friend</button>
+        
+
+
+    </section>
+
+    <div class="additional-buttons">
+        <button class="wide-button" onclick="create_article()">Creating article</button>
+        <button class="wide-button" onclick="article_forum()">Article Forum</button>
+        <button class="wide-button" onclick="logout()">Logout</button>
+    </div>
+
+    <!-- The (message) input box is set to display: none initially, 
+    this means the input box is "invisible" initially-->
+    <section id="input_box" style="display: none" >
+        <p class="text">Message: </p>
+        <input id="message" placeholder="message">
+        <button onclick="send()">Send</button>
+        <button onclick="leave()">Leave Room</button>
+    </section>
+
+
+
+    {% if role in ['Academics', 'Administrative Staff', 'Admin User'] %}
+    <section id="student_section">
+        <h3>Students List</h3>
+        <ul id="student-list"></ul>
+    </section>
+    {% endif %}
+
+
+</main>
+
+
+<script src="/static/js/libs/socket.io.min.js"></script>
+<script>
+    let room_id = 0;
+
+    // when the user presses the "Enter" key inside of the "message box", 
+    // the message is sent to the server
+    $("#message").on("keyup", (e) => {
+        if (e.key == "Enter") {
+            send();
+            
+        }
+    })
+
+    // when the user presses the enter key inside of the "receiver box"
+    // the user joins a (socket) room
+     $("#receiver").on("keyup", (e) => {
+        if (e.key == "Enter") {
+            join_room();
+        }
+    })
+
+
+    $(document).ready(() => {
+        // room_id is undefined if the user hasn't joined a room
+        // we early return in this case
+        if (Cookies.get("room_id") == undefined) {
+            return;
+        }
+       
+
+        // the user has already joined an existing room
+        // we'll display the message box, instead of the "Chat with: " box
+        $("#chat_box").hide();
+        $("#input_box").show();1
+        room_id = parseInt(Cookies.get("room_id"));
+        
+        
+    })
+    
+    // Here's the Socket IO part of the code
+    // things get a bit complicated here so brace yourselves :P
+    let username = "{{ username }}";
+    Cookies.set('username', username);
+    // initializes the socket
+    const socket = io();
+    
+    socket.on("encrypt_key", (encryption) => {
+        privateKey = window.localStorage.get("private_key")
+        message_decrypt = window.crypto.subtle.decrypt({
+            name: "RSA-OAEP"
+        },
+        private_key,
+        encryption)
+
+        return message_decrypt
+
+    });
+
+    function isValidURL(string) {
+        if (string.length == 0) {
+            return false;
+        }
+        if (string[0] == "/") {
+            return true;
+        }
+        return false;
+    }
+
+    function getMessageEncoding() {
+        const messageBox = document.querySelector(".rsa-oaep #message");
+        let message = messageBox.value;
+        let enc = new TextEncoder();
+        return enc.encode(message);
+        }
+
+    // we'll send the message to the server by emitting a "send" event
+    function send() {
+        let message = $("#message").val();
+        $("#message").val("");
+
+        
+        socket.emit("send", username, message, room_id);
+        
+    } 
+
+    socket.on("incoming", (msg, color="black",public_key) => {
+        add_message(msg, color);
+        //encrypt shared key
+        if (public_key != null){
+            shared_key = generateRandomKey(10)
+            
+            encyption = window.crypto.subtle.encrypt(
+            {
+            name: "RSA-OAEP",
+            },
+            public_key,
+            getMessageEncoding(shared_key)
+            
+        );
+        socket.emit("encode", sender, encyption, Cookies.get(sender.name) );
+        }
+        
+    })
+
+    async function exportPublicKey(publicKey) {
+    
+        const exported = await window.crypto.subtle.exportKey(
+            "spki",
+            publicKey
+        );
+        return window.btoa(String.fromCharCode(...new Uint8Array(exported)));
+    }
+
+    async function exportPrivateKey(privateKey) {
+       
+        const exported = await window.crypto.subtle.exportKey(
+            "pkcs8",
+            privateKey
+        );
+        return window.btoa(String.fromCharCode(...new Uint8Array(exported)));
+    }
+
+
+
+    // we emit a join room event to the server to join a room
+    async function join_room() {
+        //let receiver = $("#room_id").val();
+        let room_id = $("#room_id").val();
+        try {
+            socket.emit("join",room_id, (res) => {
+                if (typeof res != "number") {
+                    alert(res);
+                    return;
+                }
+
+                let room_id = res;
+                console.log(res);
+                Cookies.set("room_id", room_id);
+
+                $("#chat_box").hide();
+                $(".additional-buttons").hide();
+                $("#input_box").show();
+                
+            });
+        } catch (error) {
+            console.error('Failed to join the room:', error);
+            alert('An error occurred while trying to join the room.');
+        }
+    }
+
+
+    function joinRoomFromList(friendName) {
+    username = "{{ username }}"; 
+    socket.emit("join", username, friendName, (res) => {
+        if (typeof res != "number") {
+            alert(res); 
+            return;
+        }
+
+        room_id = res;
+        Cookies.set("room_id", room_id); 
+
+        $("#chat_box").hide(); 
+        $("#input_box").show(); 
+    });
+}
+
+    // function when the user clicks on "Leave Room"
+    // emits a "leave" event, telling the server that we want to leave the room
+    function leave() {
+        Cookies.remove("room_id");
+        socket.emit("leave", username, room_id);
+        $("#input_box").hide();
+        $("#chat_box").show();
+        $(".additional-buttons").show();
+    }
+
+    
+    
+    // function to add a message to the message box
+    // called when an incoming message has reached a client
+    function add_message(message, color) {
+        let box = $("#message_box");
+        let child = $(`<p style="color:${color}; margin: 0px;"></p>`).text(message);
+        box.append(child);
+    }
+
+    //additional button
+    async function logout() {
+        let logoutURL = "{{ url_for('logout_user') }}";
+
+        let res = await axios.get(logoutURL, {
+                username: $("#username").val(),
+            });
+        window.open("{{ url_for('index') }}","_self")
+        }
+
+    async function create_article() {
+        let articleURL = "{{ url_for('create_article') }}";
+        console.log(articleURL);
+        window.open(`${articleURL}?username={{ username }}&role={{ role }}`, "_self");
+    }
+
+    async function article_forum(){
+        let forumURL = "{{ url_for('article_forum') }}";
+        console.log(forumURL);
+       
+        window.open(`${forumURL}?username={{ username }}&role={{ role }}`, "_self");
+        }
+
+
+
+
+
+
+    function send_friend_request() {
+        let friendUsername = $("#friend-username").val();
+        let username = "{{ username }}";
+
+        fetch('/send_friend_request', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                user_id: username,
+                friend_id: friendUsername
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while adding friend.');
+        });
+    }
+
+
+    document.addEventListener('DOMContentLoaded', function() {
+        getRequest();
+    });
+
+    function getRequest() {
+    const username = "{{ username }}";  // 获取当前用户名
+    console.log('Fetching friend requests for:', username);
+
+    fetch(`/get_friend_requests?username=${username}`)
+        .then(response => response.json())
+        .then(data => {
+            const friendRequestsList = document.getElementById('friend-request-list');
+            friendRequestsList.innerHTML = '';
+            data.friend_requests.forEach(request => {
+                const newRequestItem = document.createElement('li');
+                newRequestItem.textContent = request.user_id;
+                
+                // ACCEPT
+                const acceptBtn = document.createElement('button');
+                acceptBtn.classList.add('accept-btn');
+                acceptBtn.setAttribute('data-id', request.user_id);
+                acceptBtn.textContent = 'Accept';
+                acceptBtn.addEventListener('click', function() {
+                    acceptFriendRequest(request.user_id);
+                });
+
+                //REJECT
+                const rejectBtn = document.createElement('button');
+                rejectBtn.classList.add('reject-btn');
+                rejectBtn.setAttribute('data-id', request.user_id);
+                rejectBtn.textContent = 'Reject';
+                rejectBtn.addEventListener('click', function() {
+                    rejectFriendRequest(request.user_id);
+                });
+
+            
+
+                newRequestItem.appendChild(acceptBtn);
+                newRequestItem.appendChild(rejectBtn);
+                friendRequestsList.appendChild(newRequestItem);
+            });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+}
+
+
+    //listener for clickon button
+    document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.accept-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const friendRequestId = this.getAttribute('data-id');
+            acceptFriendRequest(friendRequestId);
+        });
+    });
+
+    getRequest();
+});
+
+function acceptFriendRequest(friendRequestId) {
+    const username = "{{ username }}";
+
+    fetch('/accept_friend_request', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            user_id: username,
+            friend_id: friendRequestId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Friend request accepted');
+            
+            getRequest();
+            getFriends();
+        } else {
+            alert('Failed to accept friend request');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while accepting friend request.');
+    });
+}
+
+function rejectFriendRequest(friendRequestId) {
+    const username = "{{ username }}";
+
+    fetch('/reject_friend_request', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            user_id: username,
+            friend_id: friendRequestId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Friend request rejected');
+            
+            getRequest();
+        } else {
+            alert('Failed to reject friend request');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while rejecting friend request.');
+    });
+}
+
+function deleteFriend(friendId) {
+    const username = "{{ username }}";
+
+    fetch('/delete_friend', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            user_id: username,
+            friend_id: friendId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Friend deleted');
+            getFriends();
+        } else {
+            alert('Failed to delete friend');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while deleting friend.');
+    });
+}
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    getFriends();
+
+});
+
+function getFriends() {
+    const username = "{{ username }}";
+
+    fetch(`/get_friends?username=${username}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('Fetching friends for:', data);
+                const friendList = document.querySelector('.friend-list ul');
+                friendList.innerHTML = ''; 
+                data.friends.forEach(friend => {
+                    const newFriendItem = document.createElement('li');
+                    newFriendItem.textContent = `${friend.name} (${friend.role})`;
+
+                    const statusDot = document.createElement('span');
+                    statusDot.classList.add('status-dot');
+                    statusDot.classList.add(friend.online ? 'online' : 'offline');
+                    statusDot.style.marginLeft = '10px'; 
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.classList.add('delete-btn');
+                    deleteBtn.setAttribute('data-id', friend.name); 
+                    deleteBtn.textContent = 'Remove';
+                    deleteBtn.addEventListener('click', function() {
+                        deleteFriend(friend.name);
+                    });
+
+                    newFriendItem.appendChild(statusDot);
+                    newFriendItem.appendChild(deleteBtn);
+                    friendList.appendChild(newFriendItem);
+                });
+            } else {
+                console.error('Failed to load friends:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    setupSocketIO();
+});
+
+function setupSocketIO() {
+    const socket = io();
+
+    // 确认连接是否成功
+    socket.on('connect', function() {
+        console.log('Socket.IO connected.');
+    });
+
+    // 确认连接错误
+    socket.on('connect_error', function(err) {
+        console.error('Socket.IO connection error:', err);
+    });
+
+    // 处理用户状态更新
+    socket.on('user_status', function(data) {
+        const friendListItems = document.querySelectorAll('.friend-list li');
+        friendListItems.forEach(item => {
+            const friendName = item.firstChild.textContent.split(' ')[0]; 
+            if (friendName === data.username) {
+                const statusDot = item.querySelector('.status-dot');
+                if (statusDot) {
+                    statusDot.classList.remove('online', 'offline');
+                    statusDot.classList.add(data.online ? 'online' : 'offline');
+                    console.log(`Updated status for ${friendName} to ${data.online ? 'online' : 'offline'}`);
+                }
+            }
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const userRole = "{{ role }}";
+    if (userRole === 'Academics' || userRole === 'Administrative Staff' || userRole === 'Admin User') {
+        getStudents();
+    }
+});
+
+function getStudents() {
+    fetch('/get_students')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('Fetching students:', data);
+                const studentListContainer = document.getElementById('student-list');
+                studentListContainer.innerHTML = '';
+                data.students.forEach(student => {
+                    const studentItem = document.createElement('li');
+                    studentItem.textContent = student.username;
+
+                    const muteButton = document.createElement('button');
+                    muteButton.textContent = student.isMuted ? 'Unmute' : 'Mute';
+                    muteButton.classList.add('mute-btn');
+                    muteButton.setAttribute('data-username', student.username);
+
+                    (function(studentItem, muteButton) {
+                        muteButton.addEventListener('click', function() {
+                            if (muteButton.textContent === 'Mute') {
+                                muteStudent(student.username, studentItem, muteButton);
+                            } else {
+                                unmuteStudent(student.username, studentItem, muteButton);
+                            }
+                        });
+                    })(studentItem, muteButton);
+
+                    if (student.isMuted) {
+                        studentItem.style.textDecoration = 'line-through';
+                    }
+
+                    studentItem.appendChild(muteButton);
+                    studentListContainer.appendChild(studentItem);
+                });
+            } else {
+                console.error('Failed to load students:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+}
+
+
+
+function muteStudent(username, studentItem, muteButton) {
+    fetch('/mute_student', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ username: username })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            muteButton.textContent = 'Unmute';
+            studentItem.style.textDecoration = 'line-through';
+        } else {
+            console.error('Failed to mute student:', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+
+function unmuteStudent(username, studentItem, muteButton) {
+    fetch('/unmute_student', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ username: username })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            muteButton.textContent = 'Mute';
+            studentItem.style.textDecoration = 'none';
+        } else {
+            console.error('Failed to unmute student:', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+
+
+
+
+
+
+
+    
+
+    
+
+   
+    
+</script>
+
+
+
+{% endblock %}
+

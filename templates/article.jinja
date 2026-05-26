@@ -1,0 +1,132 @@
+{% extends 'base.jinja' %}
+
+{% block content %} 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Article</title>
+    <style>
+       body {
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            box-sizing: border-box;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        input[type="text"] {
+            height: 40px;
+        }
+        textarea {
+            height: calc(100vh - 200px); 
+            resize: vertical; 
+        }
+        button {
+            margin: 5px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 12px;
+            background-color: #333;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        button:hover {
+            background-color: #555;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .back-button {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 5px 10px;
+            background-color: #333;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            border-radius: 12px;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .back-button:hover {
+            background-color: #555;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .checkbox-container input {
+            margin-right: 10px;
+        }
+    </style>
+
+    <div class="container">
+        <nav style="border-bottom: 1px solid black;">
+            <ol style="float: right">
+                <li style="display:inline-block">Username: {{ username }} </li>
+            </ol>
+        </nav>
+        <h1>Create Article</h1>
+        <form method="post">
+            <input type="text" name="title" placeholder="Enter the title" required><br>
+            <textarea name="content" placeholder="Write your article here" required></textarea><br>
+            
+            <div class="checkbox-container">
+                <input type="checkbox" name="anonymous"> Post anonymously
+            </div>
+            <button type="submit">Upload</button>
+        </form>
+    </div>
+    <section>
+        <button onclick="goHome()">Back to Home</button>
+    </section>
+
+    <script>
+        function goHome() {
+            const homeURL = "{{ url_for('home') }}";
+            window.open(`${homeURL}?username={{ username }}&role={{ role }}`, "_self");
+        }
+
+        async function Upload(event) {
+            event.preventDefault(); // Prevent the default form submission
+            let loginURL = "{{ url_for('create_article') }}";
+            
+            let res = await axios.post(loginURL, {
+                title: document.querySelector('input[name="title"]').value,
+                content: document.querySelector('textarea[name="content"]').value,
+                anonymous: document.querySelector('input[name="anonymous"]').checked
+            });
+            if (!isValidURL(res.data)) {
+                alert(res.data);
+                return;
+            }
+            window.open(res.data, "_self");
+        }
+
+       
+        function isValidURL(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+    </script>
+{% endblock %}
